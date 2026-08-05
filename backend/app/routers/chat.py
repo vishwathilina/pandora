@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime
 from uuid import UUID
 
@@ -15,8 +16,12 @@ from app.services.cache import append_session_memory, get_session_memory
 from app.services.rag import generate_answer_stream
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+logger = logging.getLogger(__name__)
 
 MAX_HISTORY_TURNS = 6
+GENERATION_FAILURE_MESSAGE = (
+    "I lost the current for a moment and could not reach my thoughts. Please try asking again."
+)
 
 
 def _sse(data: dict) -> str:
@@ -65,19 +70,28 @@ async def send_message(
         answer_parts: list[str] = []
         citations: list[dict] = []
         insufficient_evidence = False
+        generation_failed = False
 
-        async for event in generate_answer_stream(
-            question=question,
-            role=current_user.role,
-            soul_animal=current_user.soul_animal.value,
-            history=history,
-        ):
-            if event["type"] == "token":
-                answer_parts.append(event["content"])
-                yield _sse({"type": "token", "content": event["content"]})
-            elif event["type"] == "done":
-                citations = event["citations"]
-                insufficient_evidence = event["insufficient_evidence"]
+        try:
+            async for event in generate_answer_stream(
+                question=question,
+                role=current_user.role,
+                soul_animal=current_user.soul_animal.value,
+                history=history,
+            ):
+                if event["type"] == "token":
+                    answer_parts.append(event["content"])
+                    yield _sse({"type": "token", "content": event["content"]})
+                elif event["type"] == "done":
+                    citations = event["citations"]
+                    insufficient_evidence = event["insufficient_evidence"]
+        except Exception:
+            logger.exception("Generation failed for session %s", session_id)
+            generation_failed = True
+            answer_parts = [GENERATION_FAILURE_MESSAGE]
+            citations = []
+            insufficient_evidence = False
+            yield _sse({"type": "token", "content": GENERATION_FAILURE_MESSAGE})
 
         full_answer = "".join(answer_parts)
 
@@ -101,6 +115,7 @@ async def send_message(
                 "citations": citations,
                 "insufficient_evidence": insufficient_evidence,
                 "session_title": chat_session.title,
+                "generation_failed": generation_failed,
             }
         )
 

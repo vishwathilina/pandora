@@ -1,26 +1,160 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #030f14;
+  --foreground: #e8f6f4;
+
+  --pandora-abyss: #030f14;
+  --pandora-deep: #061d26;
+  --pandora-teal: #0d3b3e;
+  --pandora-glow: #35e6c4;
+  --pandora-glow-soft: #7ef2d8;
+  --pandora-bio-pink: #ff6fb4;
+  --pandora-bio-violet: #9b7cf0;
+  --pandora-amber: #ffd27f;
+  --pandora-mist: #cdeae4;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-abyss: var(--pandora-abyss);
+  --color-deep: var(--pandora-deep);
+  --color-teal: var(--pandora-teal);
+  --color-glow: var(--pandora-glow);
+  --color-glow-soft: var(--pandora-glow-soft);
+  --color-bio-pink: var(--pandora-bio-pink);
+  --color-bio-violet: var(--pandora-bio-violet);
+  --color-amber: var(--pandora-amber);
+  --color-mist: var(--pandora-mist);
+  --font-sans: var(--font-proxima-nova);
+  --font-display: var(--font-toruk);
 }
 
 body {
-  background: var(--background);
+  background: radial-gradient(circle at 20% -10%, #0f3a3c 0%, transparent 55%),
+    radial-gradient(circle at 90% 10%, #2c1b4a 0%, transparent 45%), var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--pandora-glow);
+  color: var(--pandora-abyss);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(53, 230, 196, 0.35);
+  border-radius: 999px;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-sans), serif;
+  letter-spacing: 0.02em;
+}
+
+.bio-glow-text {
+  text-shadow: 0 0 18px rgba(53, 230, 196, 0.55), 0 0 4px rgba(53, 230, 196, 0.8);
+}
+
+@keyframes bio-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
+.animate-bio-pulse {
+  animation: bio-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes drift {
+  0% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-10px) translateX(4px);
+  }
+  100% {
+    transform: translateY(0px) translateX(0px);
+  }
+}
+
+.animate-drift {
+  animation: drift 6s ease-in-out infinite;
+}
+
+.input {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(232, 246, 244, 0.12);
+  background: rgba(6, 29, 38, 0.6);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--pandora-mist);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus {
+  border-color: var(--pandora-glow);
+  box-shadow: 0 0 0 3px rgba(53, 230, 196, 0.15);
+}
+
+.input::placeholder {
+  color: rgba(205, 234, 228, 0.35);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.65rem 1.6rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--pandora-abyss);
+  background: linear-gradient(135deg, var(--pandora-glow), var(--pandora-glow-soft));
+  box-shadow: 0 0 24px rgba(53, 230, 196, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px rgba(53, 230, 196, 0.5);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--pandora-mist);
+  border: 1px solid rgba(232, 246, 244, 0.18);
+  background: rgba(232, 246, 244, 0.04);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: rgba(53, 230, 196, 0.5);
+  background: rgba(53, 230, 196, 0.08);
 }

@@ -31,12 +31,17 @@ class Settings(BaseSettings):
     qdrant_api_key: str = ""
     qdrant_collection: str = "pandora_chunks"
 
-    # Ollama (Cloud or local) — OpenAI-compatible chat + native embeddings
+    # Ollama (Cloud or local) — chat generation only. Ollama Cloud's hosted
+    # embedding endpoint returned 401 (unauthorized) for the provisioned key,
+    # so dense-vector embeddings are produced locally instead (see
+    # `embedding_model` below / app.services.embeddings).
     ollama_base_url: str = "https://ollama.com"
     ollama_api_key: str = ""
-    ollama_chat_model: str = "gemma3:27b-cloud"
-    ollama_embed_model: str = "nomic-embed-text"
-    embedding_dim: int = 768
+    ollama_chat_model: str = "gemma4:31b"
+
+    # Local dense-vector embeddings via fastembed (ONNX, CPU, no external API).
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dim: int = 384
 
     # Retrieval
     retrieval_top_k: int = 8

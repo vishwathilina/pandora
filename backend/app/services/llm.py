@@ -1,8 +1,12 @@
-"""Thin wrapper around the Ollama API for chat (Gemma) and embeddings.
+"""Thin wrapper around the Ollama API for chat generation (Gemma).
 
 Works against Ollama Cloud (Turbo) using an API key, or a local Ollama
 instance (leave OLLAMA_API_KEY blank and point OLLAMA_BASE_URL at
 http://localhost:11434) — no code changes required either way.
+
+Embeddings are handled separately by app.services.embeddings (local
+fastembed), since Ollama Cloud's hosted embedding endpoint is not available
+on the provisioned API key.
 """
 
 from collections.abc import AsyncGenerator
@@ -19,31 +23,6 @@ def _headers() -> dict[str, str]:
     if settings.ollama_api_key:
         headers["Authorization"] = f"Bearer {settings.ollama_api_key}"
     return headers
-
-
-async def embed_text(text: str) -> list[float]:
-    async with httpx.AsyncClient(timeout=60) as client:
-        response = await client.post(
-            f"{settings.ollama_base_url}/api/embed",
-            headers=_headers(),
-            json={"model": settings.ollama_embed_model, "input": text},
-        )
-        response.raise_for_status()
-        data = response.json()
-        embeddings = data.get("embeddings") or [data.get("embedding")]
-        return embeddings[0]
-
-
-async def embed_texts(texts: list[str]) -> list[list[float]]:
-    async with httpx.AsyncClient(timeout=120) as client:
-        response = await client.post(
-            f"{settings.ollama_base_url}/api/embed",
-            headers=_headers(),
-            json={"model": settings.ollama_embed_model, "input": texts},
-        )
-        response.raise_for_status()
-        data = response.json()
-        return data.get("embeddings", [])
 
 
 async def stream_chat(messages: list[dict[str, str]]) -> AsyncGenerator[str, None]:

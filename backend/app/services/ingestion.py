@@ -1,14 +1,17 @@
 import io
+import logging
+import traceback
 from uuid import UUID, uuid4
 
 from pypdf import PdfReader
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models.document import Document, DocumentSource, DocumentStatus
-from app.services import bm25_index, llm, vector_store
+from app.services import bm25_index, embeddings, vector_store
 from app.services.chunking import PageText, chunk_pages
 
 EMBED_BATCH_SIZE = 16
+logger = logging.getLogger(__name__)
 
 
 def extract_pages(file_bytes: bytes) -> list[PageText]:
@@ -49,7 +52,7 @@ async def ingest_document(
 
         for batch_start in range(0, len(chunks), EMBED_BATCH_SIZE):
             batch = chunks[batch_start : batch_start + EMBED_BATCH_SIZE]
-            vectors = await llm.embed_texts([chunk.text for chunk in batch])
+            vectors = await embeddings.embed_texts([chunk.text for chunk in batch])
             payloads = [
                 {
                     "document_id": str(document.id),
@@ -72,8 +75,10 @@ async def ingest_document(
 
         await bm25_index.get_bm25_index().rebuild()
     except Exception as exc:  # noqa: BLE001 - surfaced to the caller via document status
+        logger.exception("Ingestion failed for document %s", document.id)
+        message = str(exc) or f"{type(exc).__name__}: {traceback.format_exc(limit=3)}"
         document.status = DocumentStatus.FAILED
-        document.error_message = str(exc)[:500]
+        document.error_message = message[:500]
         db.add(document)
         await db.commit()
         await db.refresh(document)

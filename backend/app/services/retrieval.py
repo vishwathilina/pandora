@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import get_settings
-from app.services import bm25_index, llm, vector_store
+from app.services import bm25_index, embeddings, vector_store
 
 settings = get_settings()
 
@@ -73,7 +73,7 @@ async def hybrid_search(
     top_k = top_k or settings.retrieval_top_k
     fetch_limit = max(top_k * 3, 20)
 
-    query_vector = await llm.embed_text(query)
+    query_vector = await embeddings.embed_text(query)
     dense_results = await vector_store.dense_search(query_vector, fetch_limit, document_ids)
 
     index = bm25_index.get_bm25_index()

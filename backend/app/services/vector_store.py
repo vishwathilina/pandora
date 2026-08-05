@@ -38,6 +38,11 @@ async def ensure_collection() -> None:
                 distance=models.Distance.COSINE,
             ),
         )
+        await client.create_payload_index(
+            collection_name=settings.qdrant_collection,
+            field_name="document_id",
+            field_schema=models.PayloadSchemaType.KEYWORD,
+        )
 
 
 async def upsert_chunks(

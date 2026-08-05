@@ -16,7 +16,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 from sqlmodel import select  # noqa: E402
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.models.document import Document, DocumentSource  # noqa: E402
+from app.models.document import Document, DocumentSource, DocumentStatus  # noqa: E402
 from app.services.ingestion import ingest_document  # noqa: E402
 
 DEFAULT_PDF = Path(__file__).resolve().parents[2] / "Pandora_RAG_Knowledge_2026.pdf"
@@ -34,9 +34,16 @@ async def main() -> None:
                 Document.source == DocumentSource.PRELOADED,
             )
         )
-        if existing.first() is not None:
-            print(f"'{pdf_path.name}' is already ingested as a preloaded document. Skipping.")
-            return
+        existing_doc = existing.first()
+        if existing_doc is not None:
+            if existing_doc.status == DocumentStatus.READY:
+                print(f"'{pdf_path.name}' is already ingested as a preloaded document. Skipping.")
+                return
+            print(
+                f"Re-ingesting '{pdf_path.name}' (previous status: {existing_doc.status})..."
+            )
+            await db.delete(existing_doc)
+            await db.commit()
 
         print(f"Ingesting {pdf_path.name} as the base knowledge corpus...")
         document = await ingest_document(
